@@ -1,0 +1,334 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Default-deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Pure JWT claim check (zero DB reads, safe for allow list)
+    function isAdminClaim() {
+      return isSignedIn() &&
+             request.auth.token.email == 'www.durgadevi2000@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    // Full admin check for single-document operations
+    function isAdmin() {
+      return isAdminClaim() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 3. Entity validation helpers
+    function isValidAdminRecord(data) {
+      return data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.mobile is string && data.mobile.size() <= 20 &&
+             data.role in ['STUDENT', 'CLIENT'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCatalogCourse(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.department in ['SCHOOL', 'COLLEGE', 'ENGLISH', 'SKILL'] &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+             data.level is string && data.level.size() <= 40 &&
+             data.duration is string && data.duration.size() <= 40 &&
+             data.priceText is string && data.priceText.size() <= 40 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 600 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCatalogService(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.department in ['ACCOUNTING', 'DIGITAL', 'MARKETING'] &&
+             data.priceText is string && data.priceText.size() <= 50 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 600 &&
+             data.disclaimer is string && data.disclaimer.size() <= 240 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 800 &&
+             data.category in ['GENERAL', 'ADMISSION', 'COURSE', 'SERVICE'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEnquiry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.mobile is string && data.mobile.size() >= 7 && data.mobile.size() <= 20 &&
+             data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+             data.interestedItem is string && data.interestedItem.size() >= 2 && data.interestedItem.size() <= 140 &&
+             data.requestType in ['APPLY', 'ENQUIRE', 'CONSULTATION', 'ACCOUNTING', 'PRICING'] &&
+             data.message is string && data.message.size() <= 1000 &&
+             data.status in ['NEW', 'CONTACTED', 'APPROVED', 'CLOSED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEnrollment(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentEmail is string && data.studentEmail.size() <= 120 &&
+             data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 140 &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.scheduleText is string && data.scheduleText.size() <= 200 &&
+             data.materialLink is string && data.materialLink.size() <= 300 &&
+             data.status in ['ACTIVE', 'COMPLETED', 'PAUSED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAssignment(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 140 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.submissionNotes is string && data.submissionNotes.size() >= 2 && data.submissionNotes.size() <= 1000 &&
+             data.status in ['SUBMITTED', 'REVIEWED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCertificate(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 120 &&
+             data.courseTitle is string && data.courseTitle.size() >= 2 && data.courseTitle.size() <= 140 &&
+             data.certificateCode is string && data.certificateCode.size() >= 2 && data.certificateCode.size() <= 60 &&
+             data.issuedDateText is string && data.issuedDateText.size() >= 2 && data.issuedDateText.size() <= 40 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClientRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 120 &&
+             data.packageOrService is string && data.packageOrService.size() >= 2 && data.packageOrService.size() <= 140 &&
+             data.documentNote is string && data.documentNote.size() <= 500 &&
+             data.adminNote is string && data.adminNote.size() <= 500 &&
+             data.status in ['REQUESTED', 'IN_PROGRESS', 'COMPLETED'] &&
+             data.paymentStatus in ['PENDING', 'INVOICED', 'VERIFIED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.portalType in ['STUDENT', 'CLIENT'] &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 1000 &&
+             data.reply is string && data.reply.size() <= 1000 &&
+             data.status in ['OPEN', 'ANSWERED', 'CLOSED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 4. Collection rules
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdminClaim();
+      allow create: if isSignedIn() && isValidId(adminUid) && isValidAdminRecord(incoming()) &&
+                       incoming().keys().hasAll(['email', 'createdAt']) &&
+                       incoming().keys().hasOnly(['email', 'createdAt']) &&
+                       isAdmin();
+      allow update, delete: if isSignedIn() && isValidId(adminUid) && isAdmin();
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdminClaim();
+      allow create: if isSignedIn() && isValidId(userId) && isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'mobile', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'mobile', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'mobile', 'role', 'updatedAt'])) ||
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'mobile', 'role', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+    }
+
+    match /catalog_courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(courseId) && isValidCatalogCourse(incoming()) &&
+                       incoming().keys().hasAll(['title', 'department', 'category', 'level', 'duration', 'priceText', 'description', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'department', 'category', 'level', 'duration', 'priceText', 'description', 'createdAt', 'updatedAt']) &&
+                       isAdmin();
+      allow update: if isSignedIn() && isValidId(courseId) && isValidCatalogCourse(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'department', 'category', 'level', 'duration', 'priceText', 'description', 'updatedAt']) &&
+                       isAdmin();
+      allow delete: if isSignedIn() && isValidId(courseId) && isAdmin();
+    }
+
+    match /catalog_services/{serviceId} {
+      allow get: if isSignedIn() && isValidId(serviceId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(serviceId) && isValidCatalogService(incoming()) &&
+                       incoming().keys().hasAll(['title', 'department', 'priceText', 'description', 'disclaimer', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'department', 'priceText', 'description', 'disclaimer', 'createdAt', 'updatedAt']) &&
+                       isAdmin();
+      allow update: if isSignedIn() && isValidId(serviceId) && isValidCatalogService(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'department', 'priceText', 'description', 'disclaimer', 'updatedAt']) &&
+                       isAdmin();
+      allow delete: if isSignedIn() && isValidId(serviceId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isSignedIn() && isValidId(announcementId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+                       incoming().keys().hasAll(['title', 'body', 'category', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'body', 'category', 'createdAt', 'updatedAt']) &&
+                       isAdmin();
+      allow update: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'category', 'updatedAt']) &&
+                       isAdmin();
+      allow delete: if isSignedIn() && isValidId(announcementId) && isAdmin();
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isSignedIn() && isValidId(enquiryId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdminClaim() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(enquiryId) && isValidEnquiry(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'NEW' &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'mobile', 'email', 'interestedItem', 'requestType', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'mobile', 'email', 'interestedItem', 'requestType', 'message', 'status', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(enquiryId) && isValidEnquiry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(enquiryId) && isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow get: if isSignedIn() && isValidId(enrollmentId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdminClaim() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'studentEmail', 'courseTitle', 'progressPercent', 'scheduleText', 'materialLink', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentEmail', 'courseTitle', 'progressPercent', 'scheduleText', 'materialLink', 'status', 'createdAt', 'updatedAt']) &&
+                       isAdmin();
+      allow update: if isSignedIn() && isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['courseTitle', 'progressPercent', 'scheduleText', 'materialLink', 'status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(enrollmentId) && isAdmin();
+    }
+
+    match /assignments/{assignmentId} {
+      allow get: if isSignedIn() && isValidId(assignmentId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdminClaim() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(assignmentId) && isValidAssignment(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'SUBMITTED' &&
+                       incoming().keys().hasAll(['userId', 'courseTitle', 'title', 'submissionNotes', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'courseTitle', 'title', 'submissionNotes', 'status', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(assignmentId) && isValidAssignment(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(assignmentId) && isAdmin();
+    }
+
+    match /certificates/{certificateId} {
+      allow get: if isSignedIn() && isValidId(certificateId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdminClaim() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(certificateId) && isValidCertificate(incoming()) &&
+                       incoming().keys().hasAll(['userId', 'recipientName', 'courseTitle', 'certificateCode', 'issuedDateText', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'recipientName', 'courseTitle', 'certificateCode', 'issuedDateText', 'createdAt', 'updatedAt']) &&
+                       isAdmin();
+      allow update: if isSignedIn() && isValidId(certificateId) && isValidCertificate(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['recipientName', 'courseTitle', 'certificateCode', 'issuedDateText', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(certificateId) && isAdmin();
+    }
+
+    match /client_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdminClaim() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(requestId) && isValidClientRequest(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'REQUESTED' &&
+                       incoming().paymentStatus == 'PENDING' &&
+                       incoming().adminNote == '' &&
+                       incoming().keys().hasAll(['userId', 'clientName', 'packageOrService', 'documentNote', 'adminNote', 'status', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'clientName', 'packageOrService', 'documentNote', 'adminNote', 'status', 'paymentStatus', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(requestId) && isValidClientRequest(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (existing().userId == request.auth.uid &&
+                          existing().status != 'COMPLETED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['documentNote', 'updatedAt'])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'adminNote', 'updatedAt']))
+                       );
+      allow delete: if isSignedIn() && isValidId(requestId) && isAdmin();
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdminClaim() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(ticketId) && isValidSupportTicket(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().reply == '' &&
+                       incoming().keys().hasAll(['userId', 'portalType', 'subject', 'message', 'reply', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'portalType', 'subject', 'message', 'reply', 'status', 'createdAt', 'updatedAt']);
+      allow update: if isSignedIn() && isValidId(ticketId) && isValidSupportTicket(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['reply', 'status', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(ticketId) && isAdmin();
+    }
+  }
+}

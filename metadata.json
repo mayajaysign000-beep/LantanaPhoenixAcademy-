@@ -1,0 +1,6 @@
+{
+  "name": "Lantana Phoenix",
+  "description": "Online education, skill development, accounting, digital services, and student/client/admin portals for Lantana Phoenix Academy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted registry of administrator accounts.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Administrator email address." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile for student or client portals (PII isolated to owner and admin).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "fullName": { "type": "string", "description": "User full name." },
+        "email": { "type": "string", "description": "User email address." },
+        "mobile": { "type": "string", "description": "Contact mobile number." },
+        "role": { "type": "string", "enum": ["STUDENT", "CLIENT"], "description": "Self-selected portal role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "fullName", "email", "mobile", "role", "createdAt", "updatedAt"]
+    },
+    "CatalogCourse": {
+      "title": "CatalogCourse",
+      "description": "Admin-managed academy course entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "department": { "type": "string", "enum": ["SCHOOL", "COLLEGE", "ENGLISH", "SKILL"] },
+        "category": { "type": "string" },
+        "level": { "type": "string" },
+        "duration": { "type": "string" },
+        "priceText": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "department", "category", "level", "duration", "priceText", "description", "createdAt", "updatedAt"]
+    },
+    "CatalogService": {
+      "title": "CatalogService",
+      "description": "Admin-managed accounting, digital, or digital marketing service.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "department": { "type": "string", "enum": ["ACCOUNTING", "DIGITAL", "MARKETING"] },
+        "priceText": { "type": "string" },
+        "description": { "type": "string" },
+        "disclaimer": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "department", "priceText", "description", "disclaimer", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Academy announcement managed by administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string", "enum": ["GENERAL", "ADMISSION", "COURSE", "SERVICE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "createdAt", "updatedAt"]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Admission, consultation, or service enquiry submitted by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "mobile": { "type": "string" },
+        "email": { "type": "string" },
+        "interestedItem": { "type": "string" },
+        "requestType": { "type": "string", "enum": ["APPLY", "ENQUIRE", "CONSULTATION", "ACCOUNTING", "PRICING"] },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "CONTACTED", "APPROVED", "CLOSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "mobile", "email", "interestedItem", "requestType", "message", "status", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Admin-assigned student course enrollment and progress tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentEmail": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "progressPercent": { "type": "integer" },
+        "scheduleText": { "type": "string" },
+        "materialLink": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED", "PAUSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentEmail", "courseTitle", "progressPercent", "scheduleText", "materialLink", "status", "createdAt", "updatedAt"]
+    },
+    "Assignment": {
+      "title": "Assignment",
+      "description": "Student assignment submission note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "title": { "type": "string" },
+        "submissionNotes": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "REVIEWED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseTitle", "title", "submissionNotes", "status", "createdAt", "updatedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Admin-issued student course completion certificate.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "courseTitle": { "type": "string" },
+        "certificateCode": { "type": "string" },
+        "issuedDateText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "recipientName", "courseTitle", "certificateCode", "issuedDateText", "createdAt", "updatedAt"]
+    },
+    "ClientRequest": {
+      "title": "ClientRequest",
+      "description": "Business client service package request and status tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "packageOrService": { "type": "string" },
+        "documentNote": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["REQUESTED", "IN_PROGRESS", "COMPLETED"] },
+        "paymentStatus": { "type": "string", "enum": ["PENDING", "INVOICED", "VERIFIED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clientName", "packageOrService", "documentNote", "adminNote", "status", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Student or client support request and admin response.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "portalType": { "type": "string", "enum": ["STUDENT", "CLIENT"] },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "reply": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "ANSWERED", "CLOSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "portalType", "subject", "message", "reply", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted administrator registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner- and admin-only user profiles."
+    },
+    "/catalog_courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CatalogCourse" },
+      "description": "Admin-managed courses readable by signed-in users."
+    },
+    "/catalog_services/{serviceId}": {
+      "schema": { "$ref": "#/entities/CatalogService" },
+      "description": "Admin-managed services readable by signed-in users."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Academy announcements readable by signed-in users."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Admission and service enquiries scoped by userId."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Student enrollments scoped by userId."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/Assignment" },
+      "description": "Student assignment submissions scoped by userId."
+    },
+    "/certificates/{certificateId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Admin-issued student certificates scoped by userId."
+    },
+    "/client_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ClientRequest" },
+      "description": "Business client service requests scoped by userId."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Student and client support requests scoped by userId."
+    }
+  }
+}

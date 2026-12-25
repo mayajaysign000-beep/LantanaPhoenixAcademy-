@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Lantana Phoenix</string>
+    <string name="academy_full_name">Lantana Phoenix Academy</string>
+    <string name="academy_tagline">Learn. Grow. Build Your Future.</string>
+    <string name="academy_email">lantanaphoenix@gmail.com</string>
+    <string name="academy_instagram">&#64;lantanaphoenixacademy</string>
+    <string name="gov_disclaimer">Government application approval is subject to the relevant government authority.</string>
+    <string name="contact_for_pricing">Contact for Pricing</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_courses">Courses</string>
+    <string name="nav_services">Services</string>
+    <string name="nav_enquire">Enquire</string>
+    <string name="nav_portals">Portals</string>
+</resources>
